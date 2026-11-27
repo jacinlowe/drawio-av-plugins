@@ -1,0 +1,39 @@
+name: Trigger drawio-AV-desktop Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugins repo
+        uses: actions/checkout@v6
+
+      - name: Verify DESKTOP_DISPATCH_TOKEN secret
+        env:
+          TOKEN: ${{ secrets.DESKTOP_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret DESKTOP_DISPATCH_TOKEN. Create a Fine-Grained PAT scoped to jacinlowe/drawio-AV-desktop with 'Contents: Read and write' permission and add it to jacinlowe/drawio-av-plugins Settings -> Secrets and variables -> Actions as DESKTOP_DISPATCH_TOKEN."
+            exit 1
+          fi
+
+      - name: Trigger build and release on jacinlowe/drawio-AV-desktop
+        env:
+          GH_TOKEN: ${{ secrets.DESKTOP_DISPATCH_TOKEN }}
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          jq -n \
+            --arg sha "$GITHUB_SHA" \
+            --arg ref "$GITHUB_REF_NAME" \
+            --arg msg "$COMMIT_MSG" \
+            '{event_type: "plugins-updated", client_payload: {plugin_sha: $sha, plugin_ref: $ref, plugin_message: $msg}}' \
+          | gh api repos/jacinlowe/drawio-AV-desktop/dispatches --input -
+          echo "Triggered plugins-updated dispatch on jacinlowe/drawio-AV-desktop for commit $GITHUB_SHA"
