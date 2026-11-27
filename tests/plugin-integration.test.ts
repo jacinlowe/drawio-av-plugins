@@ -74,6 +74,11 @@ function createFakeMxHost() {
   };
 
   const graph = {
+    currentEdgeStyle: {
+      edgeStyle: 'orthogonalEdgeStyle',
+      rounded: '0',
+      defaultLabelBackgroundColor: 'page'
+    } as Record<string, unknown>,
     view: {
       scale: 1,
       translate: { x: 0, y: 0 },
@@ -257,6 +262,12 @@ describe('DrawIO AV Host Plugin Integration (src/index.ts)', () => {
     // Starts closed on initial launch
     expect(handle!.workspace.isOpen()).toBe(false);
     expect(host.ui.diagramContainer!.style.right).toBe('240px');
+
+    // Seeds currentEdgeStyle with Auto-route around shapes (libavoidRouting=1) & transparent label background
+    expect(host.graph.currentEdgeStyle['edgeStyle']).toBe('orthogonalEdgeStyle');
+    expect(host.graph.currentEdgeStyle['libavoidRouting']).toBe('1');
+    expect(host.graph.currentEdgeStyle['labelBackgroundColor']).toBe('none');
+    expect(host.graph.currentEdgeStyle['defaultLabelBackgroundColor']).toBeUndefined();
 
     // Menus & shortcuts wired
     expect(host.addedTopMenus).toContain('AV Tools');

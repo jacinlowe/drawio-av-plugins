@@ -136,6 +136,9 @@ interface MxGlobals {
     UNDO: string;
     REDO: string;
   };
+  LibavoidRouting?: {
+    autoReroute?(graph: MxGraphLike, edgeCells: MxCellLike[]): void;
+  };
 }
 
 function getMxGlobals(): MxGlobals {
@@ -712,6 +715,13 @@ export class MxGraphAdapter implements GraphAdapter {
           }
         }
         this.model.setStyle(cell, serializeStyle(baseTokens, map));
+      }
+
+      if (
+        this.model.isEdge(cell) &&
+        String(styles['libavoidRouting'] ?? '') === '1'
+      ) {
+        getMxGlobals().LibavoidRouting?.autoReroute?.(this.graph, [cell]);
       }
     });
   }

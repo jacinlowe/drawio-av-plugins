@@ -70,6 +70,11 @@ interface DrawGlobals {
   mxUtils?: {
     isNode(value: unknown): value is Element;
   };
+  Graph?: {
+    prototype?: {
+      defaultEdgeStyle?: Record<string, unknown>;
+    };
+  };
 }
 
 function getCellAttr(cell: MxCellLike, attrName: string): string {
@@ -135,6 +140,64 @@ export function installDrawIoAvPlugin(ui: DrawIoPluginUiLike): InstalledAvPlugin
 
   const graph = ui.editor.graph;
   const model = graph.getModel();
+
+  // Default all newly drawn lines to "Auto-route around shapes" (libavoidRouting=1) and transparent label backgrounds
+  const graphWithEdgeDefaults = graph as unknown as {
+    currentEdgeStyle?: Record<string, unknown>;
+    defaultEdgeStyle?: Record<string, unknown>;
+    getStylesheet?(): { getDefaultEdgeStyle?(): Record<string, unknown> | undefined };
+  };
+
+  const applyAvEdgeDefaults = (target: Record<string, unknown> | undefined): (() => void) => {
+    if (!target) {
+      return () => {};
+    }
+    const snapshot = new Map<string, { hadKey: boolean; value: unknown }>();
+    const keys = [
+      'edgeStyle',
+      'libavoidRouting',
+      'rounded',
+      'curved',
+      'noEdgeStyle',
+      'labelBackgroundColor',
+      'defaultLabelBackgroundColor'
+    ];
+    for (const k of keys) {
+      snapshot.set(k, {
+        hadKey: Object.prototype.hasOwnProperty.call(target, k),
+        value: target[k]
+      });
+    }
+
+    target['edgeStyle'] = 'orthogonalEdgeStyle';
+    target['libavoidRouting'] = '1';
+    target['rounded'] = '1';
+    delete target['curved'];
+    delete target['noEdgeStyle'];
+    target['labelBackgroundColor'] = 'none';
+    delete target['defaultLabelBackgroundColor'];
+
+    return () => {
+      for (const [k, prev] of snapshot.entries()) {
+        if (prev.hadKey) {
+          target[k] = prev.value;
+        } else {
+          delete target[k];
+        }
+      }
+    };
+  };
+
+  const restoreEdgeDefaultFns = [
+    applyAvEdgeDefaults(globals.Graph?.prototype?.defaultEdgeStyle),
+    applyAvEdgeDefaults(
+      graphWithEdgeDefaults.defaultEdgeStyle !== globals.Graph?.prototype?.defaultEdgeStyle
+        ? graphWithEdgeDefaults.defaultEdgeStyle
+        : undefined
+    ),
+    applyAvEdgeDefaults(graphWithEdgeDefaults.currentEdgeStyle),
+    applyAvEdgeDefaults(graphWithEdgeDefaults.getStylesheet?.()?.getDefaultEdgeStyle?.())
+  ];
 
   // Contextual selection sync: auto-focus Inspector when open unless batch-selecting in Cables/Lighting
   const onSelectionChange = (): void => {
@@ -311,6 +374,9 @@ export function installDrawIoAvPlugin(ui: DrawIoPluginUiLike): InstalledAvPlugin
     workspace,
     adapter,
     destroy(): void {
+      for (const restore of restoreEdgeDefaultFns) {
+        restore();
+      }
       graph.getSelectionModel().removeListener?.(onSelectionChange);
       graphWithEvents.removeListener?.(onCellsAdded);
       disposeAdapterEvents();

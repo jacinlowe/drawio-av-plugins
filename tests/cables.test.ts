@@ -47,6 +47,10 @@ describe('Cables, Signal Types, Unit Conversion & Pull Summaries', () => {
     const edgeSnap = graph.getCell(edgeId)!;
     expect(edgeSnap.styleMap['strokeColor']).toBe('#0D9488');
     expect(edgeSnap.styleMap['startArrow']).toBe('diamond');
+    expect(edgeSnap.styleMap['edgeStyle']).toBe('orthogonalEdgeStyle');
+    expect(edgeSnap.styleMap['libavoidRouting']).toBe('1');
+    expect(edgeSnap.styleMap['labelBackgroundColor']).toBe('none');
+    expect(edgeSnap.styleMap['defaultLabelBackgroundColor']).toBeUndefined();
 
     // Update custom signal color and verify existing cable edge updates automatically
     engine.saveCustomSignalType({

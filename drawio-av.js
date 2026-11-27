@@ -668,6 +668,9 @@
           }
           this.model.setStyle(cell, serializeStyle(baseTokens, map));
         }
+        if (this.model.isEdge(cell) && String(styles["libavoidRouting"] ?? "") === "1") {
+          getMxGlobals().LibavoidRouting?.autoReroute?.(this.graph, [cell]);
+        }
       });
     }
     setCellGeometry(cellId, patch, autoSize) {
@@ -2652,14 +2655,18 @@
         verticalAlign: "middle",
         labelPosition: "center",
         verticalLabelPosition: "middle",
-        labelBackgroundColor: "#ffffff",
+        labelBackgroundColor: "none",
+        defaultLabelBackgroundColor: null,
+        edgeStyle: "orthogonalEdgeStyle",
+        curved: null,
+        noEdgeStyle: null,
+        libavoidRouting: 1,
+        rounded: 1,
+        jumpStyle: "gap",
         fontSize: 11,
         fontStyle: 1
       };
       if (signalStyle) {
-        styleUpdates["edgeStyle"] = "orthogonalEdgeStyle";
-        styleUpdates["rounded"] = 1;
-        styleUpdates["jumpStyle"] = "gap";
         styleUpdates["strokeWidth"] = 3;
         styleUpdates["strokeColor"] = signalStyle.color;
         styleUpdates["startArrow"] = signalStyle.startArrow;
@@ -2669,6 +2676,12 @@
         styleUpdates["dashed"] = signalStyle.dashed ? 1 : null;
       }
       graph.setCellStyleValues(cellId, styleUpdates);
+      for (const childId of cell.childIds) {
+        graph.setCellStyleValues(childId, {
+          labelBackgroundColor: "none",
+          defaultLabelBackgroundColor: null
+        });
+      }
     });
   }
 
@@ -10250,6 +10263,53 @@ body.geDarkMode .av-dock-panel,
     const disposeAdapterEvents = adapter.bindEngineEvents(engine);
     const graph = ui.editor.graph;
     const model = graph.getModel();
+    const graphWithEdgeDefaults = graph;
+    const applyAvEdgeDefaults = (target) => {
+      if (!target) {
+        return () => {
+        };
+      }
+      const snapshot = /* @__PURE__ */ new Map();
+      const keys = [
+        "edgeStyle",
+        "libavoidRouting",
+        "rounded",
+        "curved",
+        "noEdgeStyle",
+        "labelBackgroundColor",
+        "defaultLabelBackgroundColor"
+      ];
+      for (const k of keys) {
+        snapshot.set(k, {
+          hadKey: Object.prototype.hasOwnProperty.call(target, k),
+          value: target[k]
+        });
+      }
+      target["edgeStyle"] = "orthogonalEdgeStyle";
+      target["libavoidRouting"] = "1";
+      target["rounded"] = "1";
+      delete target["curved"];
+      delete target["noEdgeStyle"];
+      target["labelBackgroundColor"] = "none";
+      delete target["defaultLabelBackgroundColor"];
+      return () => {
+        for (const [k, prev] of snapshot.entries()) {
+          if (prev.hadKey) {
+            target[k] = prev.value;
+          } else {
+            delete target[k];
+          }
+        }
+      };
+    };
+    const restoreEdgeDefaultFns = [
+      applyAvEdgeDefaults(globals.Graph?.prototype?.defaultEdgeStyle),
+      applyAvEdgeDefaults(
+        graphWithEdgeDefaults.defaultEdgeStyle !== globals.Graph?.prototype?.defaultEdgeStyle ? graphWithEdgeDefaults.defaultEdgeStyle : void 0
+      ),
+      applyAvEdgeDefaults(graphWithEdgeDefaults.currentEdgeStyle),
+      applyAvEdgeDefaults(graphWithEdgeDefaults.getStylesheet?.()?.getDefaultEdgeStyle?.())
+    ];
     const onSelectionChange = () => {
       if (adapter.isExecutingTransaction()) {
         return;
@@ -10383,6 +10443,9 @@ body.geDarkMode .av-dock-panel,
       workspace,
       adapter,
       destroy() {
+        for (const restore of restoreEdgeDefaultFns) {
+          restore();
+        }
         graph.getSelectionModel().removeListener?.(onSelectionChange);
         graphWithEvents.removeListener?.(onCellsAdded);
         disposeAdapterEvents();

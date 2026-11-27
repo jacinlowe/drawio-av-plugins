@@ -951,15 +951,19 @@ export function syncCableEdgeVisuals(
       verticalAlign: 'middle',
       labelPosition: 'center',
       verticalLabelPosition: 'middle',
-      labelBackgroundColor: '#ffffff',
+      labelBackgroundColor: 'none',
+      defaultLabelBackgroundColor: null,
+      edgeStyle: 'orthogonalEdgeStyle',
+      curved: null,
+      noEdgeStyle: null,
+      libavoidRouting: 1,
+      rounded: 1,
+      jumpStyle: 'gap',
       fontSize: 11,
       fontStyle: 1
     };
 
     if (signalStyle) {
-      styleUpdates['edgeStyle'] = 'orthogonalEdgeStyle';
-      styleUpdates['rounded'] = 1;
-      styleUpdates['jumpStyle'] = 'gap';
       styleUpdates['strokeWidth'] = 3;
       styleUpdates['strokeColor'] = signalStyle.color;
       styleUpdates['startArrow'] = signalStyle.startArrow;
@@ -970,5 +974,13 @@ export function syncCableEdgeVisuals(
     }
 
     graph.setCellStyleValues(cellId, styleUpdates);
+
+    // Ensure any child edge-label cells on this line also use a transparent background
+    for (const childId of cell.childIds) {
+      graph.setCellStyleValues(childId, {
+        labelBackgroundColor: 'none',
+        defaultLabelBackgroundColor: null
+      });
+    }
   });
 }
