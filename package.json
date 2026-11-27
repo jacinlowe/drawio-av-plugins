@@ -1,0 +1,23 @@
+{
+  "name": "drawio-av-plugins",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unified DrawIO AV plugin suite for Equipment, Cabling, Lighting DMX, and Schedules",
+  "type": "module",
+  "main": "drawio-av.js",
+  "avPlugins": [
+    "drawio-av.js"
+  ],
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}

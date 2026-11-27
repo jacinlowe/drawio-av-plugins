@@ -1,0 +1,3 @@
+# Self-Contained Diagram Entities Decoupled from Device Catalog
+
+Placed Equipment and Fixtures stamp all operational specifications (Make, Model, Wattage, Ports, DMX Mode, and DMX Footprint) directly onto their diagram cell metadata rather than referencing a Device Profile by foreign key. Because `.drawio` files are routinely shared across machines—and even opened in standard draw.io without the user's local Device Catalog—embedding full specifications guarantees that Schedules, power math, and DMX re-patching never break or silently fall back to defaults when a catalog entry is missing. Updating a Device Profile in the catalog leaves existing diagram instances untouched unless the user explicitly invokes a sync action, preserving intentional per-diagram overrides.

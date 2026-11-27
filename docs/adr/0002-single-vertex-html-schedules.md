@@ -1,0 +1,3 @@
+# Single-Vertex HTML Tables for On-Canvas Schedules
+
+All on-canvas Schedules (BOM, Power, IP, Cable, and DMX Patch) render as styled HTML `<table>` markup inside a single locked vertex rather than using draw.io's native `shape=table` / `tableRow` / `partialRectangle` cell hierarchy. While `line_counter_v2.js` previously built native multi-cell tables, generating hundreds of child vertices degraded refresh performance on large diagrams, lacked `colspan` support for Location subtotals and grand totals, and allowed users to accidentally select or drag individual table cells out of alignment. A single HTML vertex refreshes in O(1) graph operations, moves atomically on the canvas, and exports cleanly to PDF, PNG, and SVG.
