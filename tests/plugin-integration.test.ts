@@ -310,4 +310,35 @@ describe('DrawIO AV Host Plugin Integration (src/index.ts)', () => {
 
     handle.destroy();
   });
+
+  it('docks as CSS Grid column 5 in Draw.io 32+ (.geEditor) without shifting diagramContainer over sidebarContainer or covering formatContainer', () => {
+    window.localStorage.clear();
+    const host = createFakeMxHost();
+    host.ui.container!.classList.add('geEditor');
+    host.ui.diagramContainer!.style.right = '';
+    host.ui.refresh = () => {
+      // Draw.io 32+ EditorUi.prototype.refresh does not set diagramContainer.style.right
+    };
+
+    const handle = installDrawIoAvPlugin(host.ui)!;
+    expect(host.ui.container!.classList.contains('av-has-open-dock')).toBe(false);
+    expect(host.ui.diagramContainer!.style.right).toBe('');
+
+    // Open DrawIO AV panel -> uses CSS Grid column 5 (.av-has-open-dock), never sets diagramContainer.style.right
+    host.actionsMap.get('avTogglePanel')!();
+    expect(handle.workspace.isOpen()).toBe(true);
+    expect(host.ui.container!.classList.contains('av-has-open-dock')).toBe(true);
+    expect(host.ui.diagramContainer!.style.right).toBe('');
+
+    const dockEl = host.ui.container!.querySelector<HTMLElement>('.av-dock-panel')!;
+    expect(dockEl.style.top).toBe('');
+    expect(dockEl.style.right).toBe('');
+    expect(dockEl.style.bottom).toBe('');
+
+    // Close panel -> removes .av-has-open-dock cleanly
+    host.actionsMap.get('avTogglePanel')!();
+    expect(host.ui.container!.classList.contains('av-has-open-dock')).toBe(false);
+
+    handle.destroy();
+  });
 });

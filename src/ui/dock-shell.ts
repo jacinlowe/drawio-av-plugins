@@ -336,12 +336,15 @@ export class AvDockShell {
   public destroy(): void {
     this.hideToast();
 
+    const mountTarget = this.getMountTarget();
+    mountTarget?.classList.remove('av-has-open-dock');
+
     if (this.host && this.origRefresh) {
       this.restorePreAvHostOffsets();
       this.host.refresh = this.origRefresh;
       this.origRefresh = null;
       this.host.refresh(true);
-    } else if (this.host?.diagramContainer) {
+    } else if (!this.isGridLayoutHost() && this.host?.diagramContainer) {
       if (this.fallbackBaseRight !== null) {
         this.host.diagramContainer.style.right = `${this.fallbackBaseRight}px`;
       }
@@ -379,6 +382,31 @@ export class AvDockShell {
     }
   }
 
+  private getMountTarget(): HTMLElement | null {
+    return this.host?.container ?? this.root.parentElement;
+  }
+
+  private isGridLayoutHost(): boolean {
+    const target = this.getMountTarget();
+    if (!target) return false;
+    if (target.classList.contains('geEditor')) {
+      return true;
+    }
+    try {
+      return window.getComputedStyle(target).display === 'grid';
+    } catch {
+      return false;
+    }
+  }
+
+  private applyGridLayoutSync(): void {
+    const target = this.getMountTarget();
+    target?.classList.toggle('av-has-open-dock', this.state.isOpen);
+    this.root.style.top = '';
+    this.root.style.right = '';
+    this.root.style.bottom = '';
+  }
+
   private installHostRefreshHook(): void {
     const hostRef = this.host;
     const refreshFn = hostRef?.refresh;
@@ -392,6 +420,12 @@ export class AvDockShell {
     this.origRefresh = orig;
 
     hostRef.refresh = (sizeDidChange?: boolean): void => {
+      if (this.isGridLayoutHost()) {
+        this.restorePreAvHostOffsets();
+        this.applyGridLayoutSync();
+        orig(sizeDidChange);
+        return;
+      }
       this.restorePreAvHostOffsets();
       orig(sizeDidChange);
       this.applyHostOffsetsAfterNativeRefresh();
@@ -417,6 +451,19 @@ export class AvDockShell {
   }
 
   private syncLayout(): void {
+    if (this.isGridLayoutHost()) {
+      this.restorePreAvHostOffsets();
+      this.applyGridLayoutSync();
+      if (this.host && typeof this.host.refresh === 'function') {
+        this.host.refresh(true);
+      } else {
+        (
+          this.host as { editor?: { graph?: { sizeDidChange?: () => void } } } | null
+        )?.editor?.graph?.sizeDidChange?.();
+      }
+      return;
+    }
+
     if (this.host && typeof this.host.refresh === 'function') {
       this.host.refresh(true);
       return;

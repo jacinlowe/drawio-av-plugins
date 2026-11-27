@@ -5355,6 +5355,29 @@ body.geDarkMode .av-dock-panel,
   --av-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
+.geEditor.av-has-open-dock {
+  --av-panel-width: ${AV_PANEL_WIDTH}px;
+  grid-template-columns: min-content min-content 1fr min-content min-content;
+}
+
+.geEditor > .av-dock-panel {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  grid-column: 5;
+  grid-row: 3;
+  z-index: 2;
+}
+
+.geEditor.geSketch.av-has-open-dock > .geToolbarContainer[style*="right: 12px"],
+.geEditor.geSketch.av-has-open-dock > .geToolbarContainer[style*="right:12px"] {
+  right: calc(${AV_PANEL_WIDTH}px + 12px) !important;
+}
+
 .av-dock-panel[hidden] {
   display: none !important;
 }
@@ -6383,12 +6406,14 @@ body.geDarkMode .av-dock-panel,
     }
     destroy() {
       this.hideToast();
+      const mountTarget = this.getMountTarget();
+      mountTarget?.classList.remove("av-has-open-dock");
       if (this.host && this.origRefresh) {
         this.restorePreAvHostOffsets();
         this.host.refresh = this.origRefresh;
         this.origRefresh = null;
         this.host.refresh(true);
-      } else if (this.host?.diagramContainer) {
+      } else if (!this.isGridLayoutHost() && this.host?.diagramContainer) {
         if (this.fallbackBaseRight !== null) {
           this.host.diagramContainer.style.right = `${this.fallbackBaseRight}px`;
         }
@@ -6421,6 +6446,28 @@ body.geDarkMode .av-dock-panel,
         }
       }
     }
+    getMountTarget() {
+      return this.host?.container ?? this.root.parentElement;
+    }
+    isGridLayoutHost() {
+      const target = this.getMountTarget();
+      if (!target) return false;
+      if (target.classList.contains("geEditor")) {
+        return true;
+      }
+      try {
+        return window.getComputedStyle(target).display === "grid";
+      } catch {
+        return false;
+      }
+    }
+    applyGridLayoutSync() {
+      const target = this.getMountTarget();
+      target?.classList.toggle("av-has-open-dock", this.state.isOpen);
+      this.root.style.top = "";
+      this.root.style.right = "";
+      this.root.style.bottom = "";
+    }
     installHostRefreshHook() {
       const hostRef = this.host;
       const refreshFn = hostRef?.refresh;
@@ -6432,6 +6479,12 @@ body.geDarkMode .av-dock-panel,
       const orig = refreshFn.bind(hostRef);
       this.origRefresh = orig;
       hostRef.refresh = (sizeDidChange) => {
+        if (this.isGridLayoutHost()) {
+          this.restorePreAvHostOffsets();
+          this.applyGridLayoutSync();
+          orig(sizeDidChange);
+          return;
+        }
         this.restorePreAvHostOffsets();
         orig(sizeDidChange);
         this.applyHostOffsetsAfterNativeRefresh();
@@ -6450,6 +6503,16 @@ body.geDarkMode .av-dock-panel,
       this.appliedTabRightPx = null;
     }
     syncLayout() {
+      if (this.isGridLayoutHost()) {
+        this.restorePreAvHostOffsets();
+        this.applyGridLayoutSync();
+        if (this.host && typeof this.host.refresh === "function") {
+          this.host.refresh(true);
+        } else {
+          this.host?.editor?.graph?.sizeDidChange?.();
+        }
+        return;
+      }
       if (this.host && typeof this.host.refresh === "function") {
         this.host.refresh(true);
         return;

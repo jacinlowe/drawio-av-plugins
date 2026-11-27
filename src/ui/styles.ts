@@ -83,6 +83,29 @@ body.geDarkMode .av-dock-panel,
   --av-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
+.geEditor.av-has-open-dock {
+  --av-panel-width: ${AV_PANEL_WIDTH}px;
+  grid-template-columns: min-content min-content 1fr min-content min-content;
+}
+
+.geEditor > .av-dock-panel {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  grid-column: 5;
+  grid-row: 3;
+  z-index: 2;
+}
+
+.geEditor.geSketch.av-has-open-dock > .geToolbarContainer[style*="right: 12px"],
+.geEditor.geSketch.av-has-open-dock > .geToolbarContainer[style*="right:12px"] {
+  right: calc(${AV_PANEL_WIDTH}px + 12px) !important;
+}
+
 .av-dock-panel[hidden] {
   display: none !important;
 }
