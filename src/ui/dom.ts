@@ -485,11 +485,32 @@ export function normalizeHexColor(color: string | undefined, fallback = '#dbeafe
   return fallback;
 }
 
+export type HostSaveDataFn = (
+  filename: string,
+  format: string,
+  data: string,
+  mimeType?: string,
+  base64Encoded?: boolean
+) => unknown;
+
+let registeredElectronSaveData: HostSaveDataFn | null = null;
+
+export function setHostSaveDataHandler(fn: HostSaveDataFn | null): void {
+  registeredElectronSaveData = fn;
+}
+
 export function downloadTextFile(
   filename: string,
   content: string,
   mimeType = 'text/plain;charset=utf-8;'
 ): void {
+  if (registeredElectronSaveData) {
+    const dotIdx = filename.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? filename.slice(dotIdx + 1).toLowerCase() : 'txt';
+    registeredElectronSaveData(filename, ext, content, mimeType, false);
+    return;
+  }
+
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = h('a', { style: { display: 'none' } });

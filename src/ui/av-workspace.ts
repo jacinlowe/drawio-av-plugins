@@ -1,6 +1,6 @@
 import type { AvEngineContract, AvTabId } from '../domain/av-engine-interface';
 import { AvDockShell, type DrawIoHostLike } from './dock-shell';
-import { isInputFocusedWithin } from './dom';
+import { isInputFocusedWithin, setHostSaveDataHandler, type HostSaveDataFn } from './dom';
 import { CablesTab, type ActiveCableModeState } from './tabs/cables-tab';
 import { CatalogTab } from './tabs/catalog-tab';
 import { InspectorTab } from './tabs/inspector-tab';
@@ -24,6 +24,16 @@ export class AvWorkspace {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   constructor(drawIoUi: any, engine: AvEngineContract) {
     this.engine = engine;
+
+    const isElectronRuntime =
+      Boolean((globalThis as Record<string, unknown>)['mxIsElectron']) &&
+      drawIoUi &&
+      typeof drawIoUi.saveData === 'function';
+    if (isElectronRuntime) {
+      const boundSave: HostSaveDataFn = (filename, format, data, mimeType, base64Encoded) =>
+        drawIoUi.saveData(filename, format, data, mimeType, base64Encoded);
+      setHostSaveDataHandler(boundSave);
+    }
 
     this.shell = new AvDockShell(drawIoUi as DrawIoHostLike | null | undefined, {
       onTabSelected: (tab) => {
@@ -182,6 +192,7 @@ export class AvWorkspace {
     this.destroyed = true;
     this.cleanupPointerGuards();
     this.unsubscribeEngine();
+    setHostSaveDataHandler(null);
 
     for (const view of this.tabs.values()) {
       view.destroy?.();

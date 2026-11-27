@@ -4,6 +4,10 @@
   "private": true,
   "description": "Unified DrawIO AV plugin suite for Equipment, Cabling, Lighting DMX, and Schedules",
   "type": "module",
+  "main": "drawio-av.js",
+  "avPlugins": [
+    "drawio-av.js"
+  ],
   "scripts": {
     "build": "node esbuild.config.mjs",
     "typecheck": "tsc --noEmit",

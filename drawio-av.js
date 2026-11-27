@@ -5206,7 +5206,17 @@
     }
     return fallback;
   }
+  var registeredElectronSaveData = null;
+  function setHostSaveDataHandler(fn) {
+    registeredElectronSaveData = fn;
+  }
   function downloadTextFile(filename, content, mimeType = "text/plain;charset=utf-8;") {
+    if (registeredElectronSaveData) {
+      const dotIdx = filename.lastIndexOf(".");
+      const ext = dotIdx >= 0 ? filename.slice(dotIdx + 1).toLowerCase() : "txt";
+      registeredElectronSaveData(filename, ext, content, mimeType, false);
+      return;
+    }
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const anchor = h("a", { style: { display: "none" } });
@@ -9992,6 +10002,11 @@ body.geDarkMode .av-dock-panel,
       __publicField(this, "pendingRefreshWhilePressed", false);
       __publicField(this, "destroyed", false);
       this.engine = engine;
+      const isElectronRuntime = Boolean(globalThis["mxIsElectron"]) && drawIoUi && typeof drawIoUi.saveData === "function";
+      if (isElectronRuntime) {
+        const boundSave = (filename, format, data, mimeType, base64Encoded) => drawIoUi.saveData(filename, format, data, mimeType, base64Encoded);
+        setHostSaveDataHandler(boundSave);
+      }
       this.shell = new AvDockShell(drawIoUi, {
         onTabSelected: (tab) => {
           if (this.destroyed) return;
@@ -10121,6 +10136,7 @@ body.geDarkMode .av-dock-panel,
       this.destroyed = true;
       this.cleanupPointerGuards();
       this.unsubscribeEngine();
+      setHostSaveDataHandler(null);
       for (const view of this.tabs.values()) {
         view.destroy?.();
       }
